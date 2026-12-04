@@ -1,14 +1,6 @@
 from pydantic import BaseModel
 from typing import Optional
-
-class Flashcard(BaseModel):
-    card_front: str
-    card_back: str
-
-class FlashcardDeck(BaseModel):
-    cards: list[Flashcard]
-    total_cards: int
-    source_filename: str
+from app.components.flashcards.schemas import FlashcardDeck
 
 class JobResponse(BaseModel):
     job_id: str

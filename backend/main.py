@@ -1,11 +1,39 @@
+import os
 from fastapi import FastAPI
-from app.routes import router
-from app.ai import generate_flashcards_from_chunk
+from contextlib import asynccontextmanager
+from sqlmodel import SQLModel
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI()
-app.include_router(router)
+# --- Database Imports ---
+from app.core.database import engine
+import app.components.flashcards.models
 
+# --- Router Imports ---
+from app.components.flashcards.router import router as flashcards_router
+from app.components.jobs.router import router as jobs_router
+from app.components.system.router import router as system_router
+from app.core.ai import generate_flashcards_from_chunk
+
+
+# --- Startup Logic ---
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    print("Starting up... Creating database tables if they don't exist!")
+    SQLModel.metadata.create_all(engine)
+    yield
+    print("Shutting down...")
+
+
+# --- Initialize App ---
+app = FastAPI(lifespan=lifespan)
+
+# --- Register Routes ---
+app.include_router(flashcards_router, prefix="/api/v1/flashcards", tags=["Flashcards"])
+app.include_router(jobs_router, prefix="/api/v1/jobs", tags=["Jobs"])
+app.include_router(system_router, tags=["System"])
+
+
+# --- CORS Configuration ---
 origins = [
     "http://localhost:3000",
     "http://localhost:5173",
@@ -13,14 +41,21 @@ origins = [
     "http://127.0.0.1:5173",
 ]
 
+extra_origin = os.getenv("FRONTEND_URL")
+if extra_origin:
+    origins.append(extra_origin)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
+    allow_origin_regex=r"https://.*\.netlify\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+
+# --- Local Testing Block ---
 if __name__ == "__main__":
     test_chunk = """
     Photosynthesis is the process by which green plants and some other organisms 

@@ -4,7 +4,7 @@ import time
 from google import genai
 from dotenv import load_dotenv
 from pydantic import ValidationError
-from app.models import Flashcard
+from app.components.flashcards.schemas import Flashcard
 
 load_dotenv()
 
@@ -40,7 +40,7 @@ TEXT TO CONVERT:
     for attempt in range(MAX_RETRIES):
         try:
             response = client.models.generate_content(
-                model="gemini-flash-latest",
+                model="gemini-2.5-flash",
                 contents=prompt
             )
 
